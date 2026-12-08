@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jaku'r – Upload method</title>
+<style>
+:root{color-scheme:light;--bg:#eef4ff;--card:#fff;--line:#d3e0f7;--tx:#0e1f40;--mut:#5a6b8c;--acc:#1f6feb;--ok:#0f9d63;--warn:#b86e00;--bad:#d62828}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:22px 16px 6px;max-width:760px;margin:0 auto}
+h1{margin:0;font-size:26px;letter-spacing:-.5px}h1 span{color:var(--acc)}
+header p{margin:4px 0 0;color:var(--mut)}
+main{max-width:760px;margin:0 auto;padding:12px 16px 60px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 10px;font-size:16px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:28px 12px;text-align:center;cursor:pointer;color:var(--mut)}
+.drop.over{border-color:var(--acc);color:var(--tx)}
+.drop b{color:var(--tx);display:block;font-size:17px;margin-bottom:4px}
+button,.btn{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--acc);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost,.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--tx)}
+button:disabled{opacity:.45;cursor:not-allowed}
+</style>
+<style>
+main[hidden]{display:none}
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+nav div{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+nav .brand{font-weight:800;font-size:19px;margin-right:auto;color:var(--tx);text-decoration:none}nav .brand{line-height:1.1}nav .brand .bn{color:var(--acc);display:block}nav .brand small{display:block;font-size:12px;font-weight:500;color:var(--mut);margin-top:2px}
+nav a.t{padding:7px 12px;border-radius:999px;color:var(--mut);text-decoration:none;font-size:15px}
+nav a.t.on{background:var(--acc);color:#fff}
+.hero{padding:26px 4px 6px}.hero h1{font-size:32px;line-height:1.15;margin:0 0 8px}.hero p{color:var(--mut);margin:0 0 16px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.pgrid .card h3{margin:0 0 6px;font-size:16px;color:var(--acc)}.pgrid .card p{margin:0;font-size:14px;color:var(--mut)}
+.res dl{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;margin:0}.res dt{color:var(--mut);font-size:14px}.res dd{margin:0;word-break:break-word}
+.badge{display:inline-block;font-size:12px;border-radius:999px;padding:2px 9px;background:var(--bg);border:1px solid var(--line);color:var(--mut);margin-left:6px}
+</style>
+<nav><div>
+  <a class="brand" href="#home"><span class="bn">Jaku'r</span><small>Upload method</small></a>
+  <a class="t" href="#home" data-pg="home">Home</a>
+  <a class="t" href="#post" data-pg="post">Post video</a>
+  <a class="t" href="#optimize" data-pg="optimize">Optimize</a>
+  <a class="t" href="#checker" data-pg="checker">Video checker</a>
+</div></nav>
+
+<main id="pg-home">
+  <div class="hero">
+    <h1>Post once. Check any video.</h1>
+    <p>Upload your video in original quality to TikTok, YouTube, Instagram and more, or paste a link to see when a video was posted, its quality, frame rate, caption and account.</p>
+    <a class="btn" href="#post">Post a video</a> <a class="btn ghost" href="#optimize">Optimize a video</a> <a class="btn ghost" href="#checker">Check a video</a>
+  </div>
+  <div class="pgrid" id="pgrid"></div>
+</main>
+
+<main id="pg-checker" hidden>
+  <div class="hero" style="padding-bottom:0"><h1 style="font-size:26px">Video checker</h1>
+  <p>Paste a TikTok, YouTube, Instagram, Facebook or X video link.</p></div>
+  <section class="card">
+    <div class="krow" style="display:flex;gap:8px"><input class="fld" id="curl" placeholder="https://www.tiktok.com/@name/video/…" inputmode="url" autocomplete="off" style="flex:1;min-width:0;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit"><button id="cgo">Check</button></div>
+    <p id="cmsg" style="margin:10px 0 0;font-size:14px;color:var(--mut)"></p>
+  </section>
+  <section class="card res" id="cres" hidden></section>
+  <section class="card"><h2>What you can see</h2>
+    <p style="margin:0;color:var(--mut);font-size:14px">The upload date (and, for TikTok, X and often Instagram, the account) is read straight from the link. Quality, frame rate, caption and account for every platform come from the included server.js with yt-dlp installed. What you see is the version the platform shows the public, which can be lower than the creator's original file.</p></section>
+</main>
+
+<main id="pg-optimize" hidden>
+  <div class="hero" style="padding-bottom:0"><h1 style="font-size:26px">Optimize video</h1>
+  <p>Convert your video to a clean quality and frame rate for TikTok, YouTube and Instagram.</p></div>
+  <section class="card">
+    <h2>1 · Your video</h2>
+    <div class="drop" id="odrop" style="position:relative"><b>Tap to choose a video</b>MP4, MOV or WebM
+      <div style="margin-top:12px"><span class="btn">Choose video</span></div>
+      <input type="file" id="ofile" accept="video/*,.mp4,.mov,.m4v,.webm" aria-label="Choose a video file" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0"></div>
+    <div id="oinfo" hidden><div class="stats" id="ostats" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      <p id="owarn" style="margin:8px 0 0;font-size:14px;color:var(--warn)" hidden></p></div>
+  </section>
+  <section class="card">
+    <h2>2 · Pick a preset</h2>
+    <style>.presets{display:grid;grid-template-columns:1fr 1fr;gap:10px}.presets label{border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;text-align:center}
+    .presets input{display:none}.presets b{display:block;font-size:20px}.presets small{color:var(--mut)}.presets label:has(input:checked){border-color:var(--acc);background:var(--bg);box-shadow:0 0 0 1px var(--acc)}</style>
+    <div class="presets" id="presets"></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--mut)"><input type="checkbox" id="osmooth" style="margin-top:4px"><span>Smooth motion: blend new in-between frames instead of repeating frames. Much slower and can show small glitches.</span></label>
+    <button id="ogo" style="margin-top:14px" disabled>Optimize video</button>
+    <div class="bar" id="obar" hidden style="height:8px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:12px 0 0"><i style="display:block;height:100%;width:0;background:var(--acc)"></i></div>
+    <p id="omsg" style="margin:8px 0 0;font-size:14px;color:var(--mut);word-break:break-word"></p>
+  </section>
+  <section class="card" id="ores" hidden>
+    <h2>3 · Result</h2>
+    <video id="ovid" controls playsinline style="width:100%;max-height:340px;border-radius:12px;background:#000"></video>
+    <p id="ostat2" style="color:var(--mut);font-size:14px;margin:8px 0"></p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px"><a class="btn" id="odl" download="optimized.mp4">Download</a><button class="ghost" id="opost">Use this to post</button></div>
+  </section>
+  <section class="card"><h2>Good to know</h2>
+    <ul style="margin:0;padding-left:18px;color:var(--mut);font-size:14px;display:grid;gap:6px">
+      <li>Presets fit the short side of the video to 1080 or 720 (a vertical video becomes 1080×1920 or 720×1280). Small videos are never stretched bigger.</li>
+      <li>Going from 30 fps to 60 or 120 fps repeats frames. It makes a bigger file but does not add real smoothness. Real high fps needs filming at 60 or 120 fps.</li>
+      <li>Platforms often play or re-encode 120 fps videos at 30 to 60 fps. YouTube is the safest for 60 fps. Test with a short clip first.</li>
+      <li>Optimizing needs the included server.js and ffmpeg installed. It runs on your own computer, so your video is not sent anywhere else.</li>
+    </ul></section>
+</main>
+
+<main id="pg-post" hidden>
+<div class="hero" style="padding-bottom:0"><h1 style="font-size:26px">Post video</h1>
+<p>Upload one video, check it against each platform, and post it everywhere.</p></div>
+<section class="card" id="up">
+  <h2>1 · Your video</h2>
+  <div class="drop" id="drop" style="position:relative"><b>Tap to choose a video</b>or drop it here (MP4, MOV, WebM)
+    <div style="margin-top:12px"><span class="btn">Choose video</span></div>
+    <input type="file" id="file" accept="video/*,.mp4,.mov,.m4v,.webm" aria-label="Choose a video file" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0">
+  </div>
+  <div id="vinfo" hidden>
+    <style>#vinfo video{width:100%;max-height:360px;border-radius:12px;background:#000;margin-top:4px}
+    .stats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.stats span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--mut)}</style>
+    <video id="vid" controls playsinline></video>
+    <div class="stats" id="stats"></div>
+    <button class="ghost" id="clear">Choose a different video</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>2 · Caption</h2>
+  <style>.fld{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+  textarea.fld{min-height:110px;resize:vertical}.row{display:grid;gap:10px}</style>
+  <div class="row">
+    <input class="fld" id="title" placeholder="Title (used by YouTube, 100 chars max)" maxlength="100">
+    <textarea class="fld" id="cap" placeholder="Write your caption…"></textarea>
+    <input class="fld" id="tags" placeholder="Hashtags, e.g. travel food vlog">
+  </div>
+</section>
+
+<section class="card">
+  <h2>3 · Platforms</h2>
+  <style>.plats{display:flex;flex-wrap:wrap;gap:8px}
+  .plats label{border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;user-select:none}
+  .plats input{display:none}.plats input:checked+span{color:var(--acc);font-weight:600}
+  .plats label:has(input:checked){border-color:var(--acc)}</style>
+  <div class="plats" id="plats"></div>
+</section>
+
+<section class="card" id="qual" hidden>
+  <h2>Original quality</h2>
+  <style>.q{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.q div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .q b{display:block;font-size:20px}.q small{color:var(--mut)}.tips{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--mut)}.tips li{margin:4px 0}</style>
+  <div class="q"><div><b id="qres">–</b><small>Resolution</small></div><div><b id="qfps">…</b><small>Frame rate</small></div><div><b id="qbr">–</b><small>Bitrate</small></div></div>
+  <p style="margin:0 0 6px;color:var(--ok);font-size:14px">✓ Jaku'r never re-encodes or compresses. The exact file you picked is what you upload.</p>
+  <p id="qwarn" style="margin:0 0 6px;color:var(--warn);font-size:14px" hidden></p>
+  <ul class="tips">
+   <li><b>Pick from Files / Browse, not the Photos library.</b> Phone photo pickers can silently shrink or convert the video before the site sees it. Compare the size above with the size in your gallery.</li>
+   <li><b>TikTok:</b> in the upload page turn on the high-quality / HD upload option if shown.</li>
+   <li><b>Instagram:</b> Settings → Your app and media → Media quality → Upload at highest quality.</li>
+   <li><b>YouTube:</b> keeps up to 4K and 60 fps. Upload the original file as is.</li>
+   <li>Every platform still re-compresses a little on its servers. That part can't be turned off, but a higher bitrate source always comes out better.</li>
+  </ul>
+</section>
+
+<section id="out" style="display:grid;gap:14px"></section>
+
+<section class="card" id="zr">
+  <h2>4 · Post directly with Zernio</h2>
+  <style>#zr .hint{margin:0 0 10px;color:var(--mut);font-size:14px}.krow{display:flex;gap:8px}.krow .fld{flex:1;min-width:0}
+  .acc{display:grid;gap:8px;margin:12px 0}.acc label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+  .bar{height:8px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+  #zmsg{margin:8px 0 0;font-size:14px;white-space:pre-wrap;word-break:break-word}.zres{margin-top:8px;display:grid;gap:4px;font-size:14px}</style>
+  <p class="hint">Paste your Zernio API key. It stays in this tab only and is sent only to Zernio. Connect your TikTok, YouTube, Instagram and other accounts in your Zernio dashboard first.</p>
+  <div class="krow"><input class="fld" id="zkey" type="password" placeholder="Zernio API key" autocomplete="off"><button id="zconn">Connect</button></div>
+  <div class="acc" id="zacc"></div>
+  <div class="bar" id="zbar" hidden><i></i></div>
+  <button id="zpost" disabled>Post now</button>
+  <p id="zmsg"></p>
+  <div class="zres" id="zres"></div>
+  <p class="hint" style="margin:12px 0 0">Your original file is uploaded untouched. Zernio may convert a copy if a platform needs a different format, and each platform re-compresses a little on its own servers.</p>
+</section>
+</main>
+
+<script>
+const P=[
+ {id:'tt',name:'TikTok',max:600,cap:2200,tag:30,url:'https://www.tiktok.com/upload',mb:4096,ratio:'9:16'},
+ {id:'yt',name:'YouTube Shorts',max:180,cap:5000,url:'https://studio.youtube.com/',mb:256000,ratio:'9:16',title:1},
+ {id:'ig',name:'Instagram Reels',max:180,cap:2200,url:'https://www.instagram.com/',mb:4096,ratio:'9:16'},
+ {id:'fb',name:'Facebook Reels',max:180,cap:5000,url:'https://www.facebook.com/reels/create',mb:4096,ratio:'9:16'},
+ {id:'x',name:'X (Twitter)',max:140,cap:280,url:'https://x.com/compose/post',mb:512,ratio:'any'},
+ {id:'li',name:'LinkedIn',max:600,cap:3000,url:'https://www.linkedin.com/feed/',mb:5120,ratio:'any'}
+];
+let meta=null,sel=new Set(['tt','yt','ig']);
+const $=s=>document.querySelector(s);
+const plats=$('#plats');
+P.forEach(p=>{const l=document.createElement('label');l.innerHTML=`<input type="checkbox" value="${p.id}" ${sel.has(p.id)?'checked':''}><span>${p.name}</span>`;
+ l.querySelector('input').onchange=e=>{e.target.checked?sel.add(p.id):sel.delete(p.id);render()};plats.append(l)});
+['title','cap','tags'].forEach(i=>$('#'+i).addEventListener('input',render));
+
+function fmt(s){s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function mb(b){return b>1e9?(b/1e9).toFixed(2)+' GB':(b/1e6).toFixed(1)+' MB'}
+function load(f){
+ if(!f)return;
+ if(f.type&&!f.type.startsWith('video/')&&!/\.(mp4|mov|m4v|webm)$/i.test(f.name)){$('#drop').firstChild.textContent='That is not a video file. Try an MP4 or MOV.';return}
+ if(meta)URL.revokeObjectURL(meta.url);
+ const url=URL.createObjectURL(f),v=$('#vid');v.src=url;
+ v.onloadedmetadata=()=>{meta={file:f,url,name:f.name,size:f.size,dur:v.duration,w:v.videoWidth,h:v.videoHeight};
+  $('#stats').innerHTML=[f.name,fmt(v.duration),v.videoWidth+'×'+v.videoHeight,mb(f.size)].map(t=>`<span>${t}</span>`).join('');
+  $('#vinfo').hidden=false;$('#drop').hidden=true;
+  const br=f.size*8/v.duration/1e6;
+  $('#qres').textContent=v.videoWidth+'×'+v.videoHeight;$('#qbr').textContent=br.toFixed(1)+' Mbps';$('#qfps').textContent='…';
+  const sh=Math.max(v.videoWidth,v.videoHeight),w=$('#qwarn');
+  if(br<2||sh<1280){w.hidden=false;w.textContent='This file looks already compressed or low resolution. If your gallery original is bigger, re-pick it from Files.'}else w.hidden=true;
+  $('#qual').hidden=false;measureFps(v);render()};
+ v.onerror=()=>{alert&&0;$('#drop').firstChild.textContent='Could not read that video. Try an MP4.';$('#drop').hidden=false;$('#vinfo').hidden=true};
+}
+$('#file').onchange=e=>load(e.target.files[0]);
+const d=$('#drop');
+['dragover','dragenter'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('over')}));
+d.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+$('#clear').onclick=()=>{if(meta)URL.revokeObjectURL(meta.url);meta=null;$('#vid').removeAttribute('src');$('#file').value='';$('#vinfo').hidden=true;$('#drop').hidden=false;render()};
+
+function measureFps(v){
+ const out=$('#qfps');
+ if(!('requestVideoFrameCallback' in v)){out.textContent='n/a';return}
+ const t=[];let n=0,done=false;const wasMuted=v.muted;
+ const fin=()=>{if(done)return;done=true;v.pause();v.muted=wasMuted;v.currentTime=0;
+  if(t.length<4){out.textContent='n/a';return}
+  const d=[];for(let i=1;i<t.length;i++)d.push(t[i]-t[i-1]);d.sort((a,b)=>a-b);
+  const fps=1/d[Math.floor(d.length/2)];meta.fps=fps;
+  const std=[24,25,30,48,50,60,90,120].reduce((a,b)=>Math.abs(b-fps)<Math.abs(a-fps)?b:a);
+  out.textContent=(Math.abs(std-fps)<1.5?std:fps.toFixed(1))+' fps'};
+ const cb=(_,m)=>{if(done)return;t.push(m.mediaTime);if(++n<40&&!done)v.requestVideoFrameCallback(cb);else fin()};
+ v.muted=true;v.requestVideoFrameCallback(cb);
+ v.play().catch(()=>{out.textContent='Press play'});
+ setTimeout(fin,4000);
+}
+function tagStr(){return $('#tags').value.split(/[\s,]+/).filter(Boolean).map(t=>'#'+t.replace(/^#/,'')).join(' ')}
+function fullCap(p){const c=$('#cap').value.trim(),t=tagStr();return [c,t].filter(Boolean).join('\n\n')}
+function checks(p){
+ const r=[];if(!meta)return r;
+ r.push(meta.dur<=p.max?['ok',`Length ${fmt(meta.dur)} fits (max ${fmt(p.max)})`]:['bad',`Too long: ${fmt(meta.dur)} (max ${fmt(p.max)})`]);
+ const mbv=meta.size/1e6;
+ r.push(mbv<=p.mb?['ok',`Size ${mb(meta.size)} is fine`]:['bad',`File too large (max ${mb(p.mb*1e6)})`]);
+ if(p.ratio==='9:16'){const a=meta.w/meta.h;r.push(a<=0.62&&a>=0.5?['ok','Vertical 9:16 ✓']:['warn',`Not 9:16 (${meta.w}×${meta.h}); it may be cropped or shown with bars`])}
+ else r.push(['ok','Any aspect ratio works']);
+ const c=fullCap(p).length;
+ r.push(c<=p.cap?['ok',`Caption ${c}/${p.cap}`]:['bad',`Caption ${c}/${p.cap}: too long`]);
+ return r;
+}
+const ico={ok:'✓',warn:'!',bad:'✕'};
+function render(){
+ const out=$('#out');out.innerHTML='';
+ if(!sel.size){return}
+ P.filter(p=>sel.has(p.id)).forEach(p=>{
+  const cs=checks(p),worst=cs.some(c=>c[0]==='bad')?'bad':cs.some(c=>c[0]==='warn')?'warn':'ok';
+  const el=document.createElement('div');el.className='card';
+  el.innerHTML=`<style>.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.pl h2{margin:0}
+  .chk{list-style:none;margin:0 0 12px;padding:0;font-size:14px;display:grid;gap:3px}
+  .chk li.ok{color:var(--ok)}.chk li.warn{color:var(--warn)}.chk li.bad{color:var(--bad)}
+  .chk b{display:inline-block;width:18px}.acts{display:flex;flex-wrap:wrap;gap:8px}
+  .pv{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;white-space:pre-wrap;word-break:break-word;margin-bottom:12px;max-height:150px;overflow:auto}</style>
+  <div class="pl"><h2>${p.name}</h2><span class="${worst}" style="font-size:13px;color:var(--${worst})">${worst==='ok'?'Ready':worst==='warn'?'Check warnings':meta?'Needs fixes':'Add a video'}</span></div>
+  <ul class="chk">${cs.length?cs.map(c=>`<li class="${c[0]}"><b>${ico[c[0]]}</b>${c[1]}</li>`).join(''):'<li style="color:var(--mut)">Add a video to see checks.</li>'}</ul>
+  <div class="pv"></div>
+  <div class="acts"><button data-c="${p.id}">Copy caption</button><a class="btn ghost" href="${p.url}" target="_blank" rel="noopener">Open ${p.name.split(' ')[0]} upload ↗</a></div>`;
+  el.querySelector('.pv').textContent=(p.title&&$('#title').value?'Title: '+$('#title').value+'\n\n':'')+(fullCap(p)||'Your caption will appear here.');
+  el.querySelector('[data-c]').onclick=async e=>{
+   const t=(p.title&&$('#title').value?$('#title').value+'\n\n':'')+fullCap(p);
+   try{await navigator.clipboard.writeText(t);e.target.textContent='Copied ✓'}catch(_){
+    const r=document.createRange();r.selectNodeContents(el.querySelector('.pv'));const s=getSelection();s.removeAllRanges();s.addRange(r);e.target.textContent='Selected: press Copy'}
+   setTimeout(()=>e.target.textContent='Copy caption',2000)};
+  out.append(el)});
+}
+/* ---------- Zernio direct posting ---------- */
+const MAP={tt:'tiktok',yt:'youtube',ig:'instagram',fb:'facebook',x:'twitter',li:'linkedin'};
+const BASE='https://zernio.com/api/v1';
+let zkey='',accts=[];
+const blockedMsg='Cannot reach Zernio from this page. Run the included server.js (node server.js) and open http://localhost:3000, or host this file somewhere that can reach zernio.com.';
+function zmsg(t,c){const m=$('#zmsg');m.textContent=t;m.style.color=c?`var(--${c})`:'var(--mut)'}
+async function zfetch(path,opts={}){
+ opts.headers={...(opts.headers||{}),Authorization:'Bearer '+zkey};
+ let r;
+ try{r=await fetch(BASE+path,opts)}catch(e){
+  try{r=await fetch('/zproxy/v1'+path,opts)}catch(e2){throw new Error(blockedMsg)}
+  if(!(r.headers.get('content-type')||'').includes('json'))throw new Error(blockedMsg)}
+ return r;
+}
+async function zjson(r){let j=null;try{j=await r.json()}catch(_){}
+ if(!r.ok)throw new Error((j&&(j.error||j.message))||('Zernio error '+r.status));return j}
+$('#zconn').onclick=async()=>{
+ zkey=$('#zkey').value.trim();if(!zkey){zmsg('Enter your Zernio API key.','warn');return}
+ zmsg('Connecting…');
+ try{const j=await zjson(await zfetch('/accounts'));
+  const list=Array.isArray(j)?j:(j.accounts||j.data||[]);
+  accts=list.map(a=>({id:a._id||a.id,platform:String(a.platform||'').toLowerCase(),name:a.username||a.displayName||a.name||a.platform})).filter(a=>a.id);
+  zmsg(accts.length?`Connected. ${accts.length} account${accts.length>1?'s':''} found.`:'Connected, but no social accounts are linked in Zernio yet.',accts.length?'ok':'warn');
+  drawAcc()}catch(e){zmsg(e.message,'bad')}
+};
+function drawAcc(){
+ const box=$('#zacc');box.innerHTML='';
+ P.filter(p=>sel.has(p.id)).forEach(p=>{
+  const opts=accts.filter(a=>a.platform===MAP[p.id]);
+  const l=document.createElement('label');
+  l.innerHTML=`${p.name}<select class="fld" data-p="${p.id}">${opts.length?opts.map(a=>`<option value="${a.id}"></option>`).join(''):'<option value="">No connected account. Skip this platform</option>'}</select>`;
+  l.querySelectorAll('option').forEach((o,i)=>{if(opts[i])o.textContent=opts[i].name});
+  box.append(l)});
+ $('#zpost').disabled=!accts.length||!meta;
+}
+const _render=render;render=function(){_render();if(accts.length)drawAcc()};
+function putFile(url,file,onp,viaProxy){
+ return new Promise((res,rej)=>{const x=new XMLHttpRequest();
+  x.open('PUT',viaProxy?'/zput?u='+encodeURIComponent(url):url);
+  x.setRequestHeader('Content-Type',file.type||'video/mp4');
+  x.upload.onprogress=e=>e.lengthComputable&&onp(e.loaded/e.total);
+  x.onload=()=>x.status<300?res():rej(new Error('Upload failed ('+x.status+')'));
+  x.onerror=()=>rej(new Error('NET'));x.send(file)});
+}
+$('#zpost').onclick=async()=>{
+ if(!meta){zmsg('Add a video first.','warn');return}
+ const chosen=[...document.querySelectorAll('#zacc select')].filter(s=>s.value).map(s=>({platform:MAP[s.dataset.p],accountId:s.value,pid:s.dataset.p}));
+ if(!chosen.length){zmsg('Pick at least one platform with a connected account.','warn');return}
+ const bad=chosen.map(c=>P.find(p=>p.id===c.pid)).filter(p=>checks(p).some(c=>c[0]==='bad'));
+ if(bad.length){zmsg('Fix the red checks first for: '+bad.map(p=>p.name).join(', '),'bad');return}
+ if(chosen.some(c=>c.pid==='yt')&&!$('#title').value.trim()){zmsg('YouTube needs a title.','warn');return}
+ const btn=$('#zpost'),bar=$('#zbar'),fill=bar.firstElementChild;btn.disabled=true;bar.hidden=false;fill.style.width='0';$('#zres').innerHTML='';
+ try{
+  zmsg('Preparing upload…');
+  const f=meta.file;
+  const pr=await zjson(await zfetch('/media/presign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filename:f.name,contentType:f.type||'video/mp4'})}));
+  zmsg('Uploading your original file…');
+  const prog=v=>{fill.style.width=Math.round(v*100)+'%'};
+  try{await putFile(pr.uploadUrl,f,prog,false)}catch(e){if(e.message!=='NET')throw e;await putFile(pr.uploadUrl,f,prog,true)}
+  zmsg('Publishing…');
+  const platforms=chosen.map(c=>{const o={platform:c.platform,accountId:c.accountId};
+   if(c.platform==='youtube')o.platformSpecificData={title:$('#title').value.trim(),visibility:'public',madeForKids:false};return o});
+  const body={content:fullCap(),mediaItems:[{type:'video',url:pr.publicUrl}],platforms,publishNow:true};
+  const j=await zjson(await zfetch('/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
+  fill.style.width='100%';
+  zmsg('Sent to Zernio. It is publishing to your accounts now.','ok');
+  $('#zres').innerHTML=chosen.map(c=>`<div style="color:var(--ok)">✓ ${P.find(p=>p.id===c.pid).name}</div>`).join('');
+ }catch(e){zmsg(e.message==='NET'?blockedMsg:e.message,'bad')}
+ btn.disabled=false;
+};
+render();
+
+/* ---------- Pages ---------- */
+$('#pgrid').innerHTML=P.map(p=>`<div class="card"><h3>${p.name}</h3><p>Videos up to ${fmt(p.max)} · caption up to ${p.cap} characters · ${p.ratio==='9:16'?'vertical 9:16':'any shape'}</p></div>`).join('');
+const PGS=['home','post','optimize','checker'];
+function route(){
+ const h=(location.hash||'#home').slice(1);const pg=PGS.includes(h)?h:'home';
+ PGS.forEach(n=>{$('#pg-'+n).hidden=n!==pg});
+ document.querySelectorAll('nav a.t').forEach(a=>a.classList.toggle('on',a.dataset.pg===pg));
+ scrollTo(0,0);
+}
+addEventListener('hashchange',route);route();
+
+/* ---------- Video checker ---------- */
+const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function ago(d){const days=Math.floor((Date.now()-d)/864e5);return days<1?'today':days===1?'1 day ago':days<60?days+' days ago':days<730?Math.round(days/30)+' months ago':Math.round(days/365)+' years ago'}
+function dstr(d){return new Date(d).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+' ('+ago(d)+')'}
+function decodeUrl(raw){
+ let u;try{u=new URL(raw)}catch(_){return null}
+ const h=u.hostname.replace(/^www\.|^m\./,''),r={platform:'',acct:'',date:null};
+ let m;
+ if(h.endsWith('tiktok.com')){r.platform='TikTok';
+  if(m=u.pathname.match(/\/@([^/]+)/))r.acct='@'+m[1];
+  if(m=u.pathname.match(/\/video\/(\d+)/))r.date=Number(BigInt(m[1])>>32n)*1000}
+ else if(h==='youtu.be'||h.endsWith('youtube.com')){r.platform='YouTube'}
+ else if(h.endsWith('instagram.com')){r.platform='Instagram';
+  if((m=u.pathname.match(/^\/([^/]+)\/(p|reel|reels|tv)\//))&&!['p','reel','reels','tv'].includes(m[1]))r.acct='@'+m[1];
+  if(m=u.pathname.match(/\/(p|reel|reels|tv)\/([A-Za-z0-9_-]+)/)){let id=0n;for(const c of m[2].slice(0,11)){const i=B64.indexOf(c);if(i<0){id=null;break}id=id*64n+BigInt(i)}
+   if(id!==null)r.date=Number((id>>23n)+1314220021721n)}}
+ else if(h==='x.com'||h.endsWith('twitter.com')){r.platform='X';
+  if(m=u.pathname.match(/^\/([^/]+)\/status\/(\d+)/)){r.acct='@'+m[1];r.date=Number((BigInt(m[2])>>22n)+1288834974657n)}}
+ else if(h.endsWith('facebook.com')||h==='fb.watch'){r.platform='Facebook'}
+ else return null;
+ return r;
+}
+function qlabel(h){return h>=2160?'4K':h>=1440?'2K':h>=1080?'Full HD':h>=720?'HD':'SD'}
+function rows(o){
+ const q=o.height?`${o.width||'?'}×${o.height} (${qlabel(o.height)})`:null;
+ return [['Platform',o.platform],['Account',o.acct&&(o.acctUrl?`${o.acct}`:o.acct)],['Upload date',o.date&&dstr(o.date)],['Quality',q],['Frame rate',o.fps&&(Math.round(o.fps*100)/100)+' fps'],['Caption',o.caption],['Length',o.duration&&fmt(o.duration)],['Views',o.views!=null&&Number(o.views).toLocaleString()]];
+}
+function show(o,note){
+ const box=$('#cres');box.hidden=false;
+ const dl=document.createElement('dl');
+ rows(o).forEach(([k,v])=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;
+  if(v){dd.textContent=v}else{dd.textContent='Needs server.js + yt-dlp';dd.style.color='var(--mut)'}dl.append(dt,dd)});
+ box.innerHTML='';const h=document.createElement('h2');h.textContent='Result';
+ if(o.source){const b=document.createElement('span');b.className='badge';b.textContent=o.source;h.append(b)}
+ box.append(h,dl);
+}
+$('#cgo').onclick=async()=>{
+ const raw=$('#curl').value.trim(),msg=$('#cmsg');
+ const off=decodeUrl(raw);
+ if(!off){msg.textContent='Paste a full link from TikTok, YouTube, Instagram, Facebook or X.';msg.style.color='var(--warn)';return}
+ show({...off,source:'from link'});msg.style.color='var(--mut)';msg.textContent='Looking up more details…';
+ try{
+  const r=await fetch('/api/inspect?url='+encodeURIComponent(raw));
+  if(!(r.headers.get('content-type')||'').includes('json'))throw new Error('no server');
+  const j=await r.json();if(j.error)throw new Error(j.error);
+  show({...off,...Object.fromEntries(Object.entries(j).filter(([,v])=>v!=null&&v!=='')),date:j.date||off.date,source:j.source});
+  msg.textContent='Done.';msg.style.color='var(--ok)';
+ }catch(e){
+  msg.style.color='var(--warn)';
+  msg.textContent=e.message==='no server'?'Only link details are shown. Run the included server.js (with yt-dlp installed) to also get quality, fps, caption and account.':'Server could not read this video: '+e.message;
+ }
+};
+$('#curl').addEventListener('keydown',e=>{if(e.key==='Enter')$('#cgo').click()});
+
+/* ---------- Optimizer ---------- */
+const PRE=[['1080p60',1080,60],['1080p120',1080,120],['720p60',720,60],['720p120',720,120]];
+$('#presets').innerHTML=PRE.map((p,i)=>`<label><input type="radio" name="pre" value="${p[0]}" ${i?'':'checked'}><b>${p[1]}p ${p[2]}</b><small>${p[2]} frames per second</small></label>`).join('');
+let ofile=null,osrc=null;
+function probe(f){return new Promise(res=>{
+ const v=document.createElement('video'),u=URL.createObjectURL(f);v.muted=true;v.playsInline=true;v.src=u;
+ v.onerror=()=>{URL.revokeObjectURL(u);res(null)};
+ v.onloadedmetadata=()=>{const o={w:v.videoWidth,h:v.videoHeight,dur:v.duration,fps:null};
+  if(!('requestVideoFrameCallback' in v)){URL.revokeObjectURL(u);return res(o)}
+  const t=[];let done=false;
+  const fin=()=>{if(done)return;done=true;v.pause();URL.revokeObjectURL(u);
+   if(t.length>3){const d=[];for(let i=1;i<t.length;i++)d.push(t[i]-t[i-1]);d.sort((a,b)=>a-b);o.fps=1/d[d.length>>1]}res(o)};
+  const cb=(_,m)=>{if(done)return;t.push(m.mediaTime);t.length<30?v.requestVideoFrameCallback(cb):fin()};
+  v.requestVideoFrameCallback(cb);v.play().catch(fin);setTimeout(fin,3000)}})}
+function opick(f){
+ if(!f)return;ofile=f;$('#odrop').hidden=true;$('#oinfo').hidden=false;$('#ostats').innerHTML='<span>Reading video…</span>';
+ probe(f).then(o=>{osrc=o;
+  if(!o){$('#ostats').innerHTML='<span>Could not read this video</span>';return}
+  const fps=o.fps?Math.round(o.fps):null;
+  $('#ostats').innerHTML=[f.name,o.w+'×'+o.h,fps?fps+' fps':'fps unknown',fmt(o.dur),mb(f.size)].map(t=>`<span style="background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--mut)">${t}</span>`).join('');
+  $('#ogo').disabled=false;owarn()});
+}
+function owarn(){
+ const w=$('#owarn'),p=PRE.find(x=>x[0]===document.querySelector('input[name=pre]:checked').value);
+ if(osrc&&osrc.fps&&p[2]>Math.round(osrc.fps)+2){w.hidden=false;w.textContent=`Your video is about ${Math.round(osrc.fps)} fps. Converting to ${p[2]} fps repeats frames, so the file gets bigger but not smoother.`}
+ else if(osrc&&Math.min(osrc.w,osrc.h)<p[1]){w.hidden=false;w.textContent=`Your video is smaller than ${p[1]}p, so it will keep its own size and only the frame rate changes.`}
+ else w.hidden=true;
+}
+document.querySelectorAll('input[name=pre]').forEach(r=>r.onchange=owarn);
+$('#ofile').onchange=e=>opick(e.target.files[0]);
+function omsg(t,c){const m=$('#omsg');m.textContent=t;m.style.color=c?`var(--${c})`:'var(--mut)'}
+$('#ogo').onclick=()=>{
+ if(!ofile)return;const btn=$('#ogo'),bar=$('#obar'),fill=bar.firstElementChild;
+ btn.disabled=true;bar.hidden=false;fill.style.width='0';$('#ores').hidden=true;omsg('Sending your video to the optimizer…');
+ const q=`preset=${document.querySelector('input[name=pre]:checked').value}&smooth=${$('#osmooth').checked?1:0}&dur=${osrc?osrc.dur:0}`;
+ const x=new XMLHttpRequest();x.open('POST','/api/optimize?'+q);
+ x.upload.onprogress=e=>{if(e.lengthComputable){fill.style.width=Math.round(e.loaded/e.total*30)+'%'}};
+ const fail=t=>{omsg(t,'bad');btn.disabled=false;bar.hidden=true};
+ x.onerror=()=>fail('Optimizer not reachable. Run the included server.js and open http://localhost:3000.');
+ x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText)}catch(_){}
+  if(!j||!j.id)return fail(j&&j.error||'Optimizer not reachable. Run the included server.js and open http://localhost:3000.');
+  omsg('Optimizing… this can take a few minutes.');
+  const tick=async()=>{
+   try{const s=await (await fetch('/api/job?id='+j.id)).json();
+    if(s.status==='error')return fail(s.error||'Optimizing failed');
+    fill.style.width=(30+(s.pct||0)*0.7)+'%';
+    if(s.status!=='done')return setTimeout(tick,1000);
+    omsg('Downloading result…');
+    const blob=await (await fetch('/api/result?id='+j.id)).blob();
+    const url=URL.createObjectURL(blob);$('#ovid').src=url;$('#odl').href=url;
+    const p=document.querySelector('input[name=pre]:checked').value;
+    $('#odl').download=ofile.name.replace(/\.[^.]+$/,'')+'-'+p+'.mp4';
+    $('#ostat2').textContent=p+' · '+mb(blob.size)+' (was '+mb(ofile.size)+')';
+    window._ob=blob;$('#ores').hidden=false;fill.style.width='100%';omsg('Done.','ok');btn.disabled=false;
+   }catch(e){fail('Lost connection to the optimizer.')}};
+  tick()};
+ x.send(ofile);
+};
+$('#opost').onclick=()=>{if(!window._ob)return;load(new File([window._ob],$('#odl').download,{type:'video/mp4'}));location.hash='#post'};
+</script>
+</body>
+</html>
