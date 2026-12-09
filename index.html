@@ -44,6 +44,7 @@ nav a.t.on{background:var(--acc);color:#fff}
   <a class="t" href="#post" data-pg="post">Post video</a>
   <a class="t" href="#optimize" data-pg="optimize">Optimize</a>
   <a class="t" href="#checker" data-pg="checker">Video checker</a>
+  <a class="t" href="#history" data-pg="history">History</a>
 </div></nav>
 
 <main id="pg-home">
@@ -86,7 +87,7 @@ nav a.t.on{background:var(--acc);color:#fff}
     <div class="presets" id="presets"></div>
     <label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--mut)"><input type="checkbox" id="osmooth" style="margin-top:4px"><span>Smooth motion: blend new in-between frames instead of repeating frames. Much slower and can show small glitches.</span></label>
     <button id="ogo" style="margin-top:14px" disabled>Optimize video</button>
-    <div class="bar" id="obar" hidden style="height:8px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:12px 0 0"><i style="display:block;height:100%;width:0;background:var(--acc)"></i></div>
+    <div id="orow" hidden style="display:flex;align-items:center;gap:10px;margin-top:12px"><div class="bar" id="obar" style="flex:1;height:10px;background:var(--bg);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:0"><i style="display:block;height:100%;width:0;background:var(--acc)"></i></div><b id="opct" style="min-width:48px;text-align:right">0%</b></div>
     <p id="omsg" style="margin:8px 0 0;font-size:14px;color:var(--mut);word-break:break-word"></p>
   </section>
   <section class="card" id="ores" hidden>
@@ -103,6 +104,13 @@ nav a.t.on{background:var(--acc);color:#fff}
       <li>Platforms often play or re-encode 120 fps videos at 30 to 60 fps. YouTube is the safest for 60 fps. Test with a short clip first.</li>
       <li>Optimizing needs the included server.js and ffmpeg installed. It runs on your own computer, so your video is not sent anywhere else.</li>
     </ul></section>
+</main>
+
+<main id="pg-history" hidden>
+  <div class="hero" style="padding-bottom:0"><h1 style="font-size:26px">History</h1>
+  <p>Your videos that were optimized, posted or checked, with the date and account. It is saved in this browser only, so another phone or browser shows its own history.</p></div>
+  <div id="hlist" style="display:grid;gap:12px"></div>
+  <div><button class="ghost" id="hclear">Clear history</button></div>
 </main>
 
 <main id="pg-post" hidden>
@@ -169,8 +177,9 @@ nav a.t.on{background:var(--acc);color:#fff}
   #zmsg{margin:8px 0 0;font-size:14px;white-space:pre-wrap;word-break:break-word}.zres{margin-top:8px;display:grid;gap:4px;font-size:14px}</style>
   <p class="hint">Paste your Zernio API key. It stays in this tab only and is sent only to Zernio. Connect your TikTok, YouTube, Instagram and other accounts in your Zernio dashboard first.</p>
   <div class="krow"><input class="fld" id="zkey" type="password" placeholder="Zernio API key" autocomplete="off"><button id="zconn">Connect</button></div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;color:var(--mut)"><input type="checkbox" id="zrem" checked> Remember the key on this device <button class="ghost" id="zforget" type="button" style="padding:4px 10px;font-size:13px;margin-left:auto">Forget key</button></label>
   <div class="acc" id="zacc"></div>
-  <div class="bar" id="zbar" hidden><i></i></div>
+  <div id="zrow" hidden style="display:flex;align-items:center;gap:10px;margin:10px 0"><div class="bar" id="zbar" style="flex:1;margin:0"><i></i></div><b id="zpct" style="min-width:48px;text-align:right">0%</b></div>
   <button id="zpost" disabled>Post now</button>
   <p id="zmsg"></p>
   <div class="zres" id="zres"></div>
@@ -270,6 +279,29 @@ function render(){
    setTimeout(()=>e.target.textContent='Copy caption',2000)};
   out.append(el)});
 }
+/* ---------- History (saved in this browser) ---------- */
+function hload(){try{return JSON.parse(localStorage.getItem('jakur_hist')||'[]')}catch(_){return []}}
+function hadd(e){try{const l=hload();l.unshift({t:Date.now(),...e});localStorage.setItem('jakur_hist',JSON.stringify(l.slice(0,200)))}catch(_){}drawHist()}
+function drawHist(){
+ const box=$('#hlist');if(!box)return;const l=hload();box.innerHTML='';
+ if(!l.length){box.innerHTML='<div class="card" style="color:var(--mut)">Nothing here yet. Optimize, post or check a video and it will show up.</div>';return}
+ const label={optimize:'Optimized',post:'Posted',check:'Checked',failed:'Post failed'};
+ l.forEach(e=>{const c=document.createElement('div');c.className='card';
+  const h=document.createElement('div');h.style.cssText='display:flex;justify-content:space-between;gap:8px;margin-bottom:6px';
+  const a=document.createElement('b');a.textContent=label[e.type]||e.type;
+  const d=document.createElement('span');d.style.cssText='color:var(--mut);font-size:13px';d.textContent=new Date(e.t).toLocaleString(undefined,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  h.append(a,d);c.append(h);
+  const lines=[];
+  if(e.name)lines.push('Video: '+e.name);
+  if(e.type==='optimize'){lines.push('Preset: '+e.preset+(e.mode==='copy'?' (already this quality, kept as is)':''));lines.push('Size: '+e.from+' to '+e.to)}
+  if(e.type==='post'||e.type==='failed')(e.targets||[]).forEach(t=>lines.push(t.platform+' → '+t.account));
+  if(e.type==='failed')lines.push('Reason: '+e.error);
+  if(e.type==='check'){lines.push(e.platform+(e.acct?' · '+e.acct:''));lines.push(e.url)}
+  lines.forEach(t=>{const p=document.createElement('div');p.style.cssText='font-size:14px;color:var(--tx);word-break:break-word';p.textContent=t;c.append(p)});
+  box.append(c)});
+}
+$('#hclear').onclick=()=>{try{localStorage.removeItem('jakur_hist')}catch(_){}drawHist()};
+
 /* ---------- Zernio direct posting ---------- */
 const MAP={tt:'tiktok',yt:'youtube',ig:'instagram',fb:'facebook',x:'twitter',li:'linkedin'};
 const BASE='https://zernio.com/api/v1';
@@ -293,8 +325,11 @@ $('#zconn').onclick=async()=>{
   const list=Array.isArray(j)?j:(j.accounts||j.data||[]);
   accts=list.map(a=>({id:a._id||a.id,platform:String(a.platform||'').toLowerCase(),name:a.username||a.displayName||a.name||a.platform})).filter(a=>a.id);
   zmsg(accts.length?`Connected. ${accts.length} account${accts.length>1?'s':''} found.`:'Connected, but no social accounts are linked in Zernio yet.',accts.length?'ok':'warn');
+  try{if($('#zrem').checked)localStorage.setItem('jakur_zkey',zkey);else localStorage.removeItem('jakur_zkey')}catch(_){}
   drawAcc()}catch(e){zmsg(e.message,'bad')}
 };
+$('#zforget').onclick=()=>{try{localStorage.removeItem('jakur_zkey')}catch(_){}$('#zkey').value='';zkey='';accts=[];drawAcc();zmsg('Key removed from this device.','ok')};
+try{const k=localStorage.getItem('jakur_zkey');if(k){$('#zkey').value=k;setTimeout(()=>$('#zconn').click(),300)}}catch(_){}
 function drawAcc(){
  const box=$('#zacc');box.innerHTML='';
  P.filter(p=>sel.has(p.id)).forEach(p=>{
@@ -321,37 +356,38 @@ $('#zpost').onclick=async()=>{
  const bad=chosen.map(c=>P.find(p=>p.id===c.pid)).filter(p=>checks(p).some(c=>c[0]==='bad'));
  if(bad.length){zmsg('Fix the red checks first for: '+bad.map(p=>p.name).join(', '),'bad');return}
  if(chosen.some(c=>c.pid==='yt')&&!$('#title').value.trim()){zmsg('YouTube needs a title.','warn');return}
- const btn=$('#zpost'),bar=$('#zbar'),fill=bar.firstElementChild;btn.disabled=true;bar.hidden=false;fill.style.width='0';$('#zres').innerHTML='';
+ const btn=$('#zpost'),row=$('#zrow'),fill=$('#zbar').firstElementChild,pct=v=>{v=Math.max(0,Math.min(100,Math.round(v)));fill.style.width=v+'%';$('#zpct').textContent=v+'%'};btn.disabled=true;row.hidden=false;pct(0);$('#zres').innerHTML='';
+ const targets=chosen.map(c=>{const sl=document.querySelector(`#zacc select[data-p="${c.pid}"]`);return {platform:P.find(p=>p.id===c.pid).name,account:sl.selectedOptions[0].textContent}});
  try{
   zmsg('Preparing upload…');
   const f=meta.file;
   const pr=await zjson(await zfetch('/media/presign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filename:f.name,contentType:f.type||'video/mp4'})}));
   zmsg('Uploading your original file…');
-  const prog=v=>{fill.style.width=Math.round(v*100)+'%'};
+  const prog=v=>{pct(v*90);zmsg('Uploading your original file… '+Math.round(v*100)+'%')};
   try{await putFile(pr.uploadUrl,f,prog,false)}catch(e){if(e.message!=='NET')throw e;await putFile(pr.uploadUrl,f,prog,true)}
-  zmsg('Publishing…');
+  pct(92);zmsg('Publishing…');
   const platforms=chosen.map(c=>{const o={platform:c.platform,accountId:c.accountId};
    if(c.platform==='youtube')o.platformSpecificData={title:$('#title').value.trim(),visibility:'public',madeForKids:false};return o});
   const body={content:fullCap(),mediaItems:[{type:'video',url:pr.publicUrl}],platforms,publishNow:true};
   const j=await zjson(await zfetch('/posts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
-  fill.style.width='100%';
+  pct(100);hadd({type:'post',name:f.name,targets});
   zmsg('Sent to Zernio. It is publishing to your accounts now.','ok');
   $('#zres').innerHTML=chosen.map(c=>`<div style="color:var(--ok)">✓ ${P.find(p=>p.id===c.pid).name}</div>`).join('');
- }catch(e){zmsg(e.message==='NET'?blockedMsg:e.message,'bad')}
+ }catch(e){const m=e.message==='NET'?blockedMsg:e.message;zmsg(m,'bad');hadd({type:'failed',name:meta&&meta.name,targets,error:m.slice(0,160)})}
  btn.disabled=false;
 };
 render();
 
 /* ---------- Pages ---------- */
 $('#pgrid').innerHTML=P.map(p=>`<div class="card"><h3>${p.name}</h3><p>Videos up to ${fmt(p.max)} · caption up to ${p.cap} characters · ${p.ratio==='9:16'?'vertical 9:16':'any shape'}</p></div>`).join('');
-const PGS=['home','post','optimize','checker'];
+const PGS=['home','post','optimize','checker','history'];
 function route(){
  const h=(location.hash||'#home').slice(1);const pg=PGS.includes(h)?h:'home';
  PGS.forEach(n=>{$('#pg-'+n).hidden=n!==pg});
  document.querySelectorAll('nav a.t').forEach(a=>a.classList.toggle('on',a.dataset.pg===pg));
  scrollTo(0,0);
 }
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',route);route();drawHist();
 
 /* ---------- Video checker ---------- */
 const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -407,6 +443,7 @@ $('#cgo').onclick=async()=>{
  const off2=(j.resolvedUrl&&decodeUrl(j.resolvedUrl))||off;
  const clean=Object.fromEntries(Object.entries(j).filter(([,v])=>v!=null&&v!==''));
  show({...off2,...clean,date:j.date||off2.date,source:j.source});
+ hadd({type:'check',platform:off2.platform,acct:clean.acct||off2.acct,url:raw});
  msg.style.color='var(--ok)';msg.textContent=j.note||'Done.';
 };
 $('#curl').addEventListener('keydown',e=>{if(e.key==='Enter')$('#cgo').click()});
@@ -443,28 +480,30 @@ document.querySelectorAll('input[name=pre]').forEach(r=>r.onchange=owarn);
 $('#ofile').onchange=e=>opick(e.target.files[0]);
 function omsg(t,c){const m=$('#omsg');m.textContent=t;m.style.color=c?`var(--${c})`:'var(--mut)'}
 $('#ogo').onclick=()=>{
- if(!ofile)return;const btn=$('#ogo'),bar=$('#obar'),fill=bar.firstElementChild;
- btn.disabled=true;bar.hidden=false;fill.style.width='0';$('#ores').hidden=true;omsg('Sending your video to the optimizer…');
+ if(!ofile)return;const btn=$('#ogo'),row=$('#orow'),fill=$('#obar').firstElementChild,pct=v=>{v=Math.max(0,Math.min(100,Math.round(v)));fill.style.width=v+'%';$('#opct').textContent=v+'%'};
+ btn.disabled=true;row.hidden=false;pct(0);$('#ores').hidden=true;omsg('Sending your video to the optimizer…');
  const q=`preset=${document.querySelector('input[name=pre]:checked').value}&smooth=${$('#osmooth').checked?1:0}&dur=${osrc?osrc.dur:0}`;
  const x=new XMLHttpRequest();x.open('POST','/api/optimize?'+q);
- x.upload.onprogress=e=>{if(e.lengthComputable){fill.style.width=Math.round(e.loaded/e.total*30)+'%'}};
- const fail=t=>{omsg(t,'bad');btn.disabled=false;bar.hidden=true};
+ x.upload.onprogress=e=>{if(e.lengthComputable){pct(e.loaded/e.total*30);omsg('Sending your video… '+Math.round(e.loaded/e.total*100)+'%')}};
+ const fail=t=>{omsg(t,'bad');btn.disabled=false;row.hidden=true};
  x.onerror=()=>fail('Optimizer not reachable. Run the included server.js and open http://localhost:3000.');
  x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText)}catch(_){}
   if(!j||!j.id)return fail(j&&j.error||'Optimizer not reachable. Run the included server.js and open http://localhost:3000.');
-  omsg('Optimizing… this can take a few minutes.');
+  omsg('Optimizing… 0%');
   const tick=async()=>{
    try{const s=await (await fetch('/api/job?id='+j.id)).json();
     if(s.status==='error')return fail(s.error||'Optimizing failed');
-    fill.style.width=(30+(s.pct||0)*0.7)+'%';
-    if(s.status!=='done')return setTimeout(tick,1000);
+    pct(30+(s.pct||0)*0.65);
+    if(s.status!=='done'){omsg('Optimizing… '+Math.round(s.pct||0)+'%');return setTimeout(tick,1000)}
+    pct(97);
     omsg('Downloading result…');
     const blob=await (await fetch('/api/result?id='+j.id)).blob();
     const url=URL.createObjectURL(blob);$('#ovid').src=url;$('#odl').href=url;
     const p=document.querySelector('input[name=pre]:checked').value;
     $('#odl').download=ofile.name.replace(/\.[^.]+$/,'')+'-'+p+'.mp4';
-    $('#ostat2').textContent=p+' · '+mb(blob.size)+' (was '+mb(ofile.size)+')';
-    window._ob=blob;$('#ores').hidden=false;fill.style.width='100%';omsg('Done.','ok');btn.disabled=false;
+    $('#ostat2').textContent=p+' · '+mb(blob.size)+' (was '+mb(ofile.size)+')'+(s.mode==='copy'?'. Your video was already at this quality, so it was kept as is with nothing lost.':s.mode==='encode-hdr'?'. HDR colours were converted so they do not look washed out.':'');
+    window._ob=blob;$('#ores').hidden=false;pct(100);omsg('Done. 100%','ok');btn.disabled=false;
+    hadd({type:'optimize',name:ofile.name,preset:p,mode:s.mode,from:mb(ofile.size),to:mb(blob.size)});
    }catch(e){fail('Lost connection to the optimizer.')}};
   tick()};
  x.send(ofile);
@@ -477,7 +516,7 @@ $('#opost').onclick=()=>{if(!window._ob)return;load(new File([window._ob],$('#od
  const notes=document.querySelectorAll('.srvnote');
  let t='';
  if(!st)t="Server not connected. This page cannot read quality, fps or caption, and cannot optimize videos. Those need the Jaku'r server (server.js) running with yt-dlp and ffmpeg. Open the README in the zip, or host it with the included Dockerfile.";
- else{const miss=[];if(!st.ytdlp)miss.push('yt-dlp (needed for the Video checker)');if(!st.ffmpeg)miss.push('ffmpeg (needed for Optimize)');if(miss.length)t='Server is connected, but it is missing: '+miss.join(' and ')+'.'}
+ else{const miss=[];if(!st.ytdlp)miss.push('yt-dlp (needed for the Video checker)'+(st.ytdlpError?' ['+st.ytdlpError+']':''));if(!st.ffmpeg)miss.push('ffmpeg (needed for Optimize)');if(miss.length)t='Server is connected, but it is missing: '+miss.join(' and ')+'.'}
  notes.forEach(n=>{if(t){n.hidden=false;n.textContent=t;n.style.color='var(--warn)'}});
 })();
 </script>

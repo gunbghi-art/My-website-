@@ -1,18 +1,14 @@
 # Jaku'r - Upload method
+Files: index.html, server.js, Dockerfile, README.md
 
-The site has two parts:
-- index.html: the pages. On its own it only shows the upload date and user from a full TikTok / X / Instagram link.
-- server.js: needed for quality, fps and caption (Video checker), for Optimize, and for direct posting.
+## Put it online (Render)
+1. Upload all four files (index.html, server.js and Dockerfile changed in this version) to your GitHub repository (uploading a file with the same name replaces the old one).
+2. Render rebuilds by itself. Wait until it says "Live".
+3. Environment variable: PASSWORD = (your password)
+4. To check the tools, open  YOUR-RENDER-LINK/api/ping
+   It should show: "ytdlp":true,"ffmpeg":true. If ytdlp is false, the page shows the reason.
 
-## Option A: run on your computer
-1. Install Node.js 18+, ffmpeg, and yt-dlp (https://github.com/yt-dlp/yt-dlp).
-2. Run:  node server.js
-3. Open http://localhost:3000
+## Run on your own computer instead
+Install Node.js 18+, ffmpeg and yt-dlp, then run: node server.js   and open http://localhost:3000
 
-## Option B: put it online (works from a phone)
-1. Make a free GitHub account and upload these 4 files to a new repository: index.html, server.js, Dockerfile, README.md
-2. Make a Render account (render.com) -> New -> Web Service -> pick the repository. Render finds the Dockerfile by itself.
-3. Under Environment, add:  PASSWORD = (a password you choose)   <- stops strangers using your server
-4. Deploy. Open the link Render gives you. The browser asks for a password (any name, your password).
-
-Note: TikTok and Instagram sometimes block servers in data centers. If the checker says it could not read a video online but works on your own computer, that is the reason.
+Note: TikTok sometimes blocks servers in data centers. If the checker cannot read a video online but works on your computer, that is the reason.

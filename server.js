@@ -30,8 +30,8 @@ const HOSTS = ['youtube.com', 'youtu.be', 'tiktok.com', 'instagram.com', 'facebo
 const json = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
 
 const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
-const tools = { ytdlp: false, ffmpeg: false };
-execFile('yt-dlp', ['--version'], e => { tools.ytdlp = !e; });
+const tools = { ytdlp: false, ffmpeg: false, ytdlpVersion: '', ytdlpError: '' };
+execFile('yt-dlp', ['--version'], { timeout: 30000 }, (e, o) => { tools.ytdlp = !e; tools.ytdlpVersion = (o || '').trim(); tools.ytdlpError = e ? String(e.message).slice(0, 300) : ''; if (e) console.log('yt-dlp check failed:', tools.ytdlpError); });
 execFile('ffmpeg', ['-version'], e => { tools.ffmpeg = !e; });
 
 // Short TikTok links (vm.tiktok.com/xxxx, tiktok.com/t/xxxx) are opened to find the real video address.
@@ -59,6 +59,36 @@ function probeStream(url, hdrs) {
       } catch (_) { resolve(null); }
     });
   });
+}
+
+// Backup reader for TikTok: opens the public video page and reads the details TikTok puts inside it.
+function parseTikTokHtml(html) {
+  const m = /<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/.exec(html || '');
+  if (!m) return null;
+  let j; try { j = JSON.parse(m[1]); } catch (_) { return null; }
+  const scope = j.__DEFAULT_SCOPE__ || {};
+  const it = scope['webapp.video-detail'] && scope['webapp.video-detail'].itemInfo && scope['webapp.video-detail'].itemInfo.itemStruct;
+  if (!it || !it.video) return null;
+  const v = it.video;
+  const infos = (v.bitrateInfo || []).filter(b => b.PlayAddr).sort((a, b) => (b.PlayAddr.Height || 0) - (a.PlayAddr.Height || 0));
+  const best = infos[0] && infos[0].PlayAddr;
+  return {
+    caption: it.desc || '', acct: it.author && it.author.uniqueId ? '@' + it.author.uniqueId : '',
+    acctUrl: it.author && it.author.uniqueId ? 'https://www.tiktok.com/@' + it.author.uniqueId : '',
+    date: it.createTime ? Number(it.createTime) * 1000 : null,
+    width: (best && best.Width) || v.width, height: (best && best.Height) || v.height, duration: v.duration,
+    views: it.stats && it.stats.playCount, url: (best && best.UrlList && best.UrlList[0]) || v.playAddr || v.downloadAddr
+  };
+}
+async function readTikTokPage(u) {
+  const r = await fetch(u.href, { redirect: 'follow', headers: { 'user-agent': UA, 'accept-language': 'en-US,en;q=0.9' } });
+  const d = parseTikTokHtml(await r.text());
+  if (!d) return null;
+  const cookies = (r.headers.getSetCookie ? r.headers.getSetCookie() : []).map(c => c.split(';')[0]).join('; ');
+  const p = d.url && await probeStream(d.url, { 'User-Agent': UA, Referer: 'https://www.tiktok.com/', ...(cookies ? { Cookie: cookies } : {}) });
+  if (p) { d.width = p.width || d.width; d.height = p.height || d.height; d.fps = p.fps; }
+  delete d.url;
+  return d;
 }
 
 async function inspect(raw, res) {
@@ -89,7 +119,13 @@ async function inspect(raw, res) {
           });
         } catch (_) { /* fall through to oEmbed */ }
       }
-      const reason = (stderr || '').split('\n').filter(l => /ERROR/.test(l)).pop() || '';
+      const reason = (stderr || '').split('\n').filter(l => /ERROR/.test(l)).pop() || (err ? String(err.message).slice(0, 200) : '');
+      if (u.hostname.includes('tiktok')) {
+        try {
+          const d = await readTikTokPage(u);
+          if (d) return json(res, 200, { ...d, source: 'tiktok page', resolvedUrl, note: 'Read from the TikTok page (yt-dlp was not available).' });
+        } catch (_) { /* fall through */ }
+      }
       // Fallback without yt-dlp: public oEmbed (YouTube and TikTok only; gives caption and account, not quality)
       const ep = u.hostname.includes('tiktok') ? 'https://www.tiktok.com/oembed?url=' : /youtu/.test(u.hostname) ? 'https://www.youtube.com/oembed?format=json&url=' : null;
       if (!ep) return json(res, 502, { error: tools.ytdlp ? 'Could not read this video. ' + reason : 'yt-dlp is not installed on the server (see README)' });
@@ -106,6 +142,20 @@ const os = require('os'), crypto = require('crypto'), { spawn } = require('child
 const jobs = new Map();
 const PRESETS = { '1080p60': [1080, 60], '1080p120': [1080, 120], '720p60': [720, 60], '720p120': [720, 120] };
 
+// Reads codec, size, frame rate and colour info of a local video file.
+function probeFile(file) {
+  return new Promise(resolve => {
+    execFile('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries',
+      'stream=codec_name,width,height,avg_frame_rate,r_frame_rate,pix_fmt,color_transfer', '-of', 'json', file], { timeout: 30000 }, (e, o) => {
+      if (e) return resolve(null);
+      try {
+        const st = JSON.parse(o).streams[0], f = x => { if (!x) return null; const [a, b] = x.split('/').map(Number); return b ? a / b : null; };
+        resolve({ codec: st.codec_name, w: st.width, h: st.height, fps: f(st.avg_frame_rate) || f(st.r_frame_rate), pix: st.pix_fmt, trc: st.color_transfer });
+      } catch (_) { resolve(null); }
+    });
+  });
+}
+
 function optimize(req, res, url) {
   const p = PRESETS[url.searchParams.get('preset')];
   if (!p) return json(res, 400, { error: 'Bad preset' });
@@ -117,13 +167,25 @@ function optimize(req, res, url) {
   const ws = fs.createWriteStream(inp);
   req.pipe(ws);
   req.on('error', () => { job.status = 'error'; job.error = 'Upload interrupted'; });
-  ws.on('finish', () => {
+  ws.on('finish', async () => {
+    json(res, 200, { id });
     job.status = 'encoding';
+    const info = await probeFile(inp);
+    const srcFps = info && info.fps, hdr = info && /^(arib-std-b67|smpte2084)$/.test(info.trc || '');
+    // Same quality already? Then copy the video untouched, so nothing is lost.
+    const canCopy = info && info.codec === 'h264' && info.pix === 'yuv420p' && !smooth && srcFps && Math.abs(srcFps - fps) < 0.6 && Math.min(info.w, info.h) <= h;
+    job.mode = canCopy ? 'copy' : hdr ? 'encode-hdr' : 'encode';
     // Fit the short side to h (never upscale), keep the aspect ratio, even sizes only.
     const w = `trunc(if(gt(iw,ih),min(${h}*iw/ih,iw),min(${h},iw))/2)*2`, hh = `trunc(if(gt(iw,ih),min(${h},ih),min(${h}*ih/iw,ih))/2)*2`;
-    const vf = `scale=w='${w}':h='${hh}':flags=lanczos,` + (smooth ? `minterpolate=fps=${fps}:mi_mode=mci` : `fps=${fps}`);
-    const ff = spawn('ffmpeg', ['-y', '-i', inp, '-vf', vf, '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
-      '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-progress', 'pipe:1', '-nostats', out]);
+    let vf = `scale=w='${w}':h='${hh}':flags=lanczos+accurate_rnd+full_chroma_int,` + (smooth ? `minterpolate=fps=${fps}:mi_mode=mci` : `fps=${fps}`);
+    // Phone HDR videos look washed out if they are only squeezed to 8 bit, so convert the brightness range properly.
+    if (hdr) vf += ',zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p';
+    const args = canCopy
+      ? ['-y', '-i', inp, '-c', 'copy', '-movflags', '+faststart', '-progress', 'pipe:1', '-nostats', out]
+      : ['-y', '-i', inp, '-vf', vf, '-c:v', 'libx264', '-preset', 'medium', '-threads', '2', '-crf', '15', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
+        ...(hdr ? ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'] : []),
+        '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', '-progress', 'pipe:1', '-nostats', out];
+    const ff = spawn('ffmpeg', args);
     let err = '';
     ff.stdout.on('data', d => { const m = /out_time_(?:us|ms)=(\d+)/.exec(d.toString()); if (m && job.dur) job.pct = Math.min(99, (Number(m[1]) / 1e6) / job.dur * 100); });
     ff.stderr.on('data', d => { err = (err + d).slice(-600); });
@@ -134,11 +196,10 @@ function optimize(req, res, url) {
       else if (job.status !== 'error') { job.status = 'error'; job.error = 'ffmpeg failed: ' + err.split('\n').slice(-2).join(' '); }
       setTimeout(() => { fs.unlink(out, () => {}); jobs.delete(id); }, 30 * 60 * 1000);
     });
-    json(res, 200, { id });
   });
 }
 
-http.createServer((req, res) => {
+const server = http.createServer((req, res) => {
   if (process.env.PASSWORD) { // optional: set PASSWORD to ask for a login before anything works
     const m = /^Basic (.+)$/.exec(req.headers.authorization || '');
     const pass = m ? Buffer.from(m[1], 'base64').toString().split(':').slice(1).join(':') : '';
@@ -163,7 +224,7 @@ http.createServer((req, res) => {
   if (url.pathname === '/api/optimize' && req.method === 'POST') return optimize(req, res, url);
   if (url.pathname === '/api/job') {
     const j = jobs.get(url.searchParams.get('id'));
-    return j ? json(res, 200, { status: j.status, pct: j.pct, error: j.error, size: j.size }) : json(res, 404, { error: 'Unknown job' });
+    return j ? json(res, 200, { status: j.status, pct: j.pct, error: j.error, size: j.size, mode: j.mode }) : json(res, 404, { error: 'Unknown job' });
   }
   if (url.pathname === '/api/result') {
     const j = jobs.get(url.searchParams.get('id'));
@@ -176,4 +237,6 @@ http.createServer((req, res) => {
     if (e) { res.writeHead(404); return res.end('index.html not found'); }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(d);
   });
-}).listen(PORT, () => console.log('PostCast running at http://localhost:' + PORT));
+});
+module.exports = { parseTikTokHtml };
+if (require.main === module) server.listen(PORT, () => console.log("Jaku'r running at http://localhost:" + PORT));
